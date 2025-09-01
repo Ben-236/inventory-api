@@ -1,40 +1,40 @@
 import config from "../config/config";
-import { Request, Response } from "express";
+import type { Request, Response } from "express";
 import { AppError } from "../util/error";
 import prisma from "../../prisma";
-import { Store } from "@prisma/client";
 import { boolean } from "joi";
+import codes from "../util/statusCode";
 
-const Store = prisma.store;
 export const createStore = async (req: Request, res: Response) => {
   const { name, address } = req.body;
-  if (![name, address].every(boolean)) {
-    throw new AppError(400, "All fields required");
+  if (![name, address].every(Boolean)) {
+    throw new AppError(codes.badRequest, "All fields required");
   }
-  const newStore = await Store.create({
-    data: {
-      name,
-      address,
-    },
+  const newStore = await prisma.store.create({
+    data: { name, address },
   });
   return res.status(201).json({
     status: "success",
     message: "store created",
-    data: {
-      newStore,
-    },
+    data: { newStore },
   });
 };
+
 export const getStore = async (req: Request, res: Response) => {
   const { id } = req.params;
-  const store = await Store.findUnique({
+
+  if (!id) {
+    throw new AppError(codes.badRequest, "Store ID is required");
+  }
+
+  const store = await prisma.store.findUnique({
     where: { id },
     include: { users: true, items: true, categories: true, logs: true },
   });
   if (!store) {
-    throw new AppError(404, "Store not found");
+    throw new AppError(codes.notFound, "Store not found");
   }
-  return res.status(200).json({
+  return res.status(codes.success).json({
     status: "success",
     data: { store },
   });
@@ -43,14 +43,19 @@ export const getStore = async (req: Request, res: Response) => {
 export const updateStore = async (req: Request, res: Response) => {
   const { id } = req.params;
   const { name, address } = req.body;
-  if (![name, address].every(boolean)) {
-    throw new AppError(400, "All fields required");
+  if (![name, address].every(Boolean)) {
+    throw new AppError(codes.badRequest, "All fields required");
   }
-  const updatedStore = await Store.update({
+
+  if (!id) {
+    throw new AppError(codes.badRequest, "Store ID is required");
+  }
+
+  const updatedStore = await prisma.store.update({
     where: { id },
     data: { name, address },
   });
-  return res.status(200).json({
+  return res.status(codes.success).json({
     status: "success",
     message: "store updated",
     data: { updatedStore },
@@ -59,18 +64,23 @@ export const updateStore = async (req: Request, res: Response) => {
 
 export const deleteStore = async (req: Request, res: Response) => {
   const { id } = req.params;
-  await Store.delete({ where: { id } });
-  return res.status(204).json({
+
+  if (!id) {
+    throw new AppError(codes.badRequest, "Store ID is required");
+  }
+
+  await prisma.store.delete({ where: { id } });
+  return res.status(codes.noContent).json({
     status: "success",
     message: "store deleted",
   });
 };
 
 export const getAllStores = async (req: Request, res: Response) => {
-  const stores = await Store.findMany({
+  const stores = await prisma.store.findMany({
     include: { users: true, items: true, categories: true, logs: true },
   });
-  return res.status(200).json({
+  return res.status(codes.success).json({
     status: "success",
     data: { stores },
   });

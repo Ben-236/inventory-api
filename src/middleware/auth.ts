@@ -1,9 +1,11 @@
-import { Request, Response, NextFunction } from "express";
-import jwt from "jsonwebtoken";
+import type { Request, Response, NextFunction } from "express";
+import * as jwt from "jsonwebtoken";
+import type { JwtPayload } from "jsonwebtoken";
 import config from "../config/config";
-import prisma from "../prisma";
-import { User } from "@prisma/client";
+import prisma from "../../prisma";
+import type { User } from "@prisma/client";
 import { AppError } from "../util/error";
+import codes from "../util/statusCode";
 
 declare global {
   namespace Express {
@@ -12,6 +14,7 @@ declare global {
     }
   }
 }
+
 const User = prisma.user;
 const jwtSecret = config.jwtSecret;
 const jwtExpiration = config.jwtExpires;
@@ -30,27 +33,35 @@ export const authenticateUserToken = async (
   const authHeader = req.headers.authorization;
 
   if (!authHeader?.startsWith("Bearer ")) {
-    throw new AppError(401, "Invalid Auth Header format");
+    throw new AppError(codes.unAuthorized, "Invalid token");
   }
 
   const token = authHeader.split(" ")[1];
 
+  if (!token) {
+        throw new AppError(codes.unAuthorized, "You are not logged in!");
+      }
+
   try {
-    const decoded = jwt.verify(token, jwtSecret) as { id: string };
+    const decoded = jwt.verify(token, jwtSecret);
+
+    if (typeof decoded !== "object" || !("id" in decoded)) {
+      throw new AppError(codes.forbidden, "Invalid token payload");
+    }
 
     const user = await User.findUnique({
       where: {
-        id: decoded.id,
+        id: (decoded as JwtPayload & { id: string }).id,
       },
     });
 
     if (!user) {
-      throw new AppError(404, "User not found");
+      throw new AppError(codes.notFound, "User not found");
     }
 
     req.user = user;
     next();
   } catch {
-    throw new AppError(403, "Invalid or Expired Token");
+    throw new AppError(codes.forbidden, "Unauthorized");
   }
 };

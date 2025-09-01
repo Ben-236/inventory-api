@@ -1,33 +1,31 @@
-import joi, { string } from "joi";
+import Joi from "joi";
 import { AppError } from "../util/error";
+import codes from "../util/statusCode";
 
-const env = joi
-  .object({
-    PORT: joi.string().required(),
-    JWT_SECRET: joi.string().required(),
-    JWT_EXPIRES_IN: joi.string().required(),
-    EMAIL_HOST: joi.string().required(),
-    EMAIL_PORT: joi.string().required(),
-    EMAIL_USER: joi.string().required(),
-    EMAIL_PASS: joi.string().required(),
-    NODE_ENV: joi.string(),
-    CLOUDINARY_CLOUD_NAME: joi.string().required(),
-    CLOUDINARY_API_KEY: joi.string().required(),
-    CLOUDINARY_API_SECRET: joi.string().required(),
-  })
-  .unknown();
 
-const { error, value: envVariables } = env.validate(process.env, {
+const envSchema = Joi.object({
+  PORT: Joi.number().required(),
+  JWT_SECRET: Joi.string().required(),
+  JWT_EXPIRES_IN: Joi.string().required(),
+  EMAIL_HOST: Joi.string().required(),
+  EMAIL_PORT: Joi.number().required(),
+  EMAIL_USER: Joi.string().required(),
+  EMAIL_PASS: Joi.string().required(),
+  NODE_ENV: Joi.string().valid("development", "production", "test"),
+  CLOUDINARY_CLOUD_NAME: Joi.string().required(),
+  CLOUDINARY_API_KEY: Joi.string().required(),
+  CLOUDINARY_API_SECRET: Joi.string().required(),
+}).unknown();
+
+const { error, value: envVariables } = envSchema.validate(process.env, {
   abortEarly: false,
   stripUnknown: true,
 });
 
 if (error) {
   console.error("Config validation error(s):");
-  error.details.forEach((detail) => {
-    console.error(`- ${detail.message}`);
-  });
-  throw new AppError(400, "Environment variables validation failed.");
+  error.details.forEach((detail) => console.error(`- ${detail.message}`));
+  throw new AppError(codes.badRequest, "Environment variables validation failed.");
 }
 
 const config = {
@@ -36,7 +34,7 @@ const config = {
   jwtExpires: envVariables.JWT_EXPIRES_IN,
   emailHost: envVariables.EMAIL_HOST,
   emailPort: envVariables.EMAIL_PORT,
-  emailUser: envVariables.EMAIL_PORT,
+  emailUser: envVariables.EMAIL_USER, 
   emailPass: envVariables.EMAIL_PASS,
   nodeEnv: envVariables.NODE_ENV,
   cloudName: envVariables.CLOUDINARY_CLOUD_NAME,
@@ -45,3 +43,4 @@ const config = {
 };
 
 export default config;
+

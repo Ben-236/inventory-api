@@ -7,9 +7,9 @@ cloudinary.v2.config({
   api_secret: config.apiSecret,
 });
 
-async function uploadImageToCloudinary(
-  file: Express.Multer.File
-): Promise<string> {
+async function uploadImageToCloudinary(file: {
+  path: string;
+}): Promise<string> {
   const result = await cloudinary.v2.uploader.upload(file.path, {
     folder: "inventory_items",
   });

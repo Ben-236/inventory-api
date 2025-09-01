@@ -1,12 +1,12 @@
 class AppError extends Error {
   statusCode: number;
   isOperational: boolean;
-  data?: Record<string, unknown>;
+  data?: Record<string, unknown> | undefined;
 
   constructor(
     statusCode: number,
     message: string | undefined,
-    data?: Record<string, unknown>,
+    data?: Record<string, unknown> | undefined,
     isOperational = true,
     stack = ""
   ) {
@@ -22,4 +22,4 @@ class AppError extends Error {
   }
 }
 
-export { AppError };
+export { AppError };  

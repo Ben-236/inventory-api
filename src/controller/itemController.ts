@@ -1,7 +1,7 @@
 import { Item, Log, User } from "@prisma/client";
 import { AppError } from "../util/error";
 import config from "../config/config";
-import prisma from "../prisma";
+import prisma from "../../prisma";
 import { Request, Response } from "express";
 import uploadImageToCloudinary from "../service/imageUploadService";
 

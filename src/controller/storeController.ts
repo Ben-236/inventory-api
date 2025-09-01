@@ -1,7 +1,7 @@
 import config from "../config/config";
 import { Request, Response } from "express";
 import { AppError } from "../util/error";
-import prisma from "../prisma";
+import prisma from "../../prisma";
 import { Store } from "@prisma/client";
 import { boolean } from "joi";
 

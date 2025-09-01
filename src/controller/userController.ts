@@ -5,7 +5,7 @@ import bcrypt from "bcryptjs";
 import { User } from "@prisma/client";
 import { boolean } from "joi";
 import { AppError } from "root/util/error";
-import prisma from "../prisma";
+import prisma from "../../prisma";
 import { generateUserToken } from "root/middleware/auth";
 
 const User = prisma.user;
